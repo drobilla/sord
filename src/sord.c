@@ -155,7 +155,8 @@ static uint8_t*
 sord_strndup(const uint8_t* str, size_t len)
 {
   uint8_t* dup = (uint8_t*)malloc(len + 1);
-  memcpy(dup, str, len + 1);
+  memcpy(dup, str, len);
+  dup[len] = '\0';
   return dup;
 }
 

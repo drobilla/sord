@@ -388,6 +388,41 @@ finished(SordWorld* world, SordModel* sord, int status)
   return status;
 }
 
+static int
+test_blank_label_with_trailing_dot(void)
+{
+  SordWorld* const  world  = sord_world_new();
+  SordModel* const  sord   = sord_new(world, SORD_SPO, true);
+  SerdEnv* const    env    = serd_env_new(NULL);
+  SerdReader* const reader = sord_new_reader(sord, env, SERD_TURTLE, NULL);
+
+  // A blank node label ending in a dot is trimmed, and the resulting node
+  // string must still be NUL-terminated
+  const SerdStatus st =
+    serd_reader_read_string(reader, USTR("<http://a> <http://p> _:b..\n"));
+  if (st) {
+    return test_fail("Failed to read Turtle input (%s)\n", serd_strerror(st));
+  }
+
+  SordIter* const iter = sord_begin(sord);
+  if (sord_iter_end(iter)) {
+    return test_fail("Model is empty\n");
+  }
+
+  const char* const label =
+    (const char*)sord_node_get_string(sord_iter_get_node(iter, SORD_OBJECT));
+  if (strcmp(label, "b.") != 0) {
+    return test_fail("Unexpected blank node label `%s`\n", label);
+  }
+
+  sord_iter_free(iter);
+  serd_reader_free(reader);
+  serd_env_free(env);
+  sord_free(sord);
+  sord_world_free(world);
+  return 0;
+}
+
 int
 main(void)
 {
@@ -395,6 +430,10 @@ main(void)
 
   sord_world_free(NULL); // Shouldn't crash
   sord_free(NULL); // Shouldn't crash
+
+  if (test_blank_label_with_trailing_dot()) {
+    return EXIT_FAILURE;
+  }
 
   SordWorld* world = sord_world_new();
 
